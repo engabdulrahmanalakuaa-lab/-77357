@@ -1,0 +1,41 @@
+name: Build & Release EXE
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: استنساخ المستودع
+        uses: actions/checkout@v4
+
+      - name: تثبيت Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: تعيين إصدار Visual Studio لـ node-gyp
+        run: npm config set msvs_version 2022
+
+      - name: تثبيت الحزم (npm ci)
+        run: npm ci
+
+      - name: إعادة بناء native modules
+        run: npx electron-rebuild -f -w better-sqlite3
+
+      - name: بناء EXE
+        run: npm run dist
+        # إذا كان المستودع عاماً احذف السطر التالي
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: رفع ملف التثبيت
+        uses: actions/upload-artifact@v4
+        with:
+          name: Technologies-Soft-Installer
+          path: dist/*.exe
